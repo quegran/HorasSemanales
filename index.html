@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HorasSemana</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #82C0C7;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+      color: #1a1a1a;
+    }
+    .container {
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #1565C0;
+      margin: 6px 0 0;
+      text-align: center;
+    }
+    .subtitle {
+      font-size: 0.85rem;
+      color: #555;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .card {
+      background: #1F4E79;
+      border-radius: 14px;
+      padding: 12px 14px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    .day {
+      width: 88px;
+      flex-shrink: 0;
+      font-size: 0.95rem;
+      color: #E8E8E8;
+    }
+    .row input {
+      width: 64px;
+      padding: 8px 10px;
+      border: 1px solid #B0BEC5;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: rgba(255,255,255,0.12);
+      color: #E8E8E8;
+    }
+    .row input::placeholder { color: #B0BEC5; }
+    .row input:focus {
+      outline: none;
+      border-color: #E8E8E8;
+    }
+    .btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: #1565C0;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+    .btn:hover { background: #0D47A1; }
+    .btn:active { transform: scale(0.98); }
+    .result-card {
+      background: #BBDEFB;
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 12px;
+      text-align: center;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    }
+    .result-card .label { font-size: 0.8rem; color: #0D47A1; margin-bottom: 2px; }
+    .result-card .total { font-size: 1.5rem; font-weight: 700; color: #0D47A1; }
+    .error-box {
+      margin-top: 8px;
+      padding: 10px;
+      background: #ffcdd2;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #b71c1c;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Horas semanales</h1>
+    <p class="subtitle">Turno por día</p>
+
+    <div class="card">
+      <div class="row">
+        <span class="day">Lunes</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="0">
+      </div>
+      <div class="row">
+        <span class="day">Martes</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="1">
+      </div>
+      <div class="row">
+        <span class="day">Miércoles</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="2">
+      </div>
+      <div class="row">
+        <span class="day">Jueves</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="3">
+      </div>
+      <div class="row">
+        <span class="day">Viernes</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="4">
+      </div>
+      <div class="row">
+        <span class="day">Sábado</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="5">
+      </div>
+      <div class="row">
+        <span class="day">Domingo</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="libre" data-day="6">
+      </div>
+    </div>
+
+    <button type="button" class="btn" id="btnCalc">Calcular total</button>
+
+    <div class="result-card hidden" id="resultCard">
+      <div class="label">Total semanal</div>
+      <div class="total" id="resultTotal"></div>
+    </div>
+
+    <div class="error-box hidden" id="errorBox"></div>
+  </div>
+
+  <script>
+    const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    const SHIFT_MINUTES = {
+      201:503,202:520,203:470,205:509,206:519,207:504,208:480,209:490,210:520,212:465,213:520,214:515,215:520,
+      218:544,219:520,220:530,221:460,222:498,223:505,225:525,226:520,229:520,230:500,232:465,234:520,235:480,
+      238:473,241:442,242:437,243:480,244:437,246:431,247:461,248:435,249:429,260:449,263:439,265:472,268:532,270:495,
+      301:487,302:405,303:493,304:431,305:508,306:438,307:423,308:430,309:508,310:496,311:508,312:497,313:480,
+      314:513,316:531,317:456,320:389,322:477,323:534,324:436,325:527,326:504,327:504,328:443,329:388,330:527,331:531,333:539,
+      401:514,402:470,403:440,405:507,406:541,407:514,408:490,409:490,410:438,412:484,413:534,414:430,415:534,
+      418:544,419:490,420:500,421:480,422:529,423:519,425:465,426:480,427:362,429:500,430:495,431:452,432:495,
+      434:500,435:505,438:480,441:487,442:461,443:442,444:487,445:441,446:487,447:498,448:484,449:437,460:451,
+      474:445,475:465,476:500,477:470,482:260,483:480,484:480,485:522,501:485,502:495,503:505,505:485,506:460,507:472,
+      510:489,511:460,512:500,513:500,514:480,516:485,517:500,518:470,520:445,521:460,522:206,523:486,524:545,
+      526:475,527:455,530:490,531:510,532:485,533:520,534:535,535:485,536:525,537:515,538:303,539:445,540:505,
+      542:505,544:543,545:380,546:525,547:367,548:480,549:540,550:481,598:540,601:468,602:487,603:488,604:487,605:529,
+      606:552,609:545,610:515,611:485,612:484,613:505,614:480,615:510,616:520,617:475,619:484,620:500,625:475,626:474,
+      627:364,631:470,632:514,633:540,634:510,635:518,636:524,637:523,638:519,639:540,640:485,641:518,642:530,643:457,
+      644:457,645:358,646:382,647:465,648:530,649:480,650:470,653:450,655:474,656:417,657:487,658:449,659:417,660:457,
+      661:450,663:485,664:460,665:435,666:340,668:316,676:495,677:359,678:473,679:495,680:525,681:535,682:490,683:530,
+      684:516,685:480,686:511,687:400,688:445,689:325,690:445,691:460,692:496,693:480,694:419,695:535,696:475,698:505,699:505,
+      701:468,702:487,703:248,704:487,705:529,706:552,707:465,711:485,712:484,713:525,714:455,715:480,716:520,719:486,720:535,
+      725:475,726:489,727:365,731:470,732:514,733:470,734:524,735:450,736:530,737:512,739:455,740:535,741:520,742:469,743:424,
+      744:457,745:358,746:381,747:459,748:535,749:480,750:525,753:510,755:410,756:417,757:487,758:449,759:417,760:457,
+      763:457,764:519,765:390,766:481,774:425,778:445,779:410,780:450,782:525,783:495,784:516,785:480,786:530,787:535,
+      788:395,789:505,792:505,793:461,794:419,795:505,796:525,798:490,799:420,801:270,802:335,803:376,804:250,805:271,
+      806:275,807:250,808:260,809:173,810:235,813:415,814:470,815:225,816:535,817:508,851:520,852:500,854:420,855:415,
+      871:521,872:544,873:464,874:385,875:415,881:485,882:480,884:505,885:480,886:480,887:480,888:480,889:480,891:480,893:385,
+      1100:145,1547:367,1883:479,1888:480
+    };
+
+    function formatMinutes(totalMinutes) {
+      const h = Math.floor(totalMinutes / 60);
+      const m = totalMinutes % 60;
+      return m === 0 ? h + 'h' : h + 'h ' + m + 'min';
+    }
+
+    function onlyDigits(v) {
+      return v.replace(/\D/g, '');
+    }
+
+    document.querySelectorAll('.card input').forEach(function(inp) {
+      inp.addEventListener('input', function() {
+        this.value = onlyDigits(this.value).slice(0, 4);
+      });
+    });
+
+    document.getElementById('btnCalc').addEventListener('click', function() {
+      const inputs = document.querySelectorAll('.card input');
+      const resultCard = document.getElementById('resultCard');
+      const resultTotal = document.getElementById('resultTotal');
+      const errorBox = document.getElementById('errorBox');
+
+      let totalMinutes = 0;
+      const errors = [];
+
+      for (let i = 0; i < inputs.length; i++) {
+        const raw = (inputs[i].value || '').trim();
+        if (raw === '') continue;
+        const code = parseInt(raw, 10);
+        if (isNaN(code)) {
+          errors.push(DAYS[i] + ": '" + raw + "' no es válido");
+          continue;
+        }
+        const minutes = SHIFT_MINUTES[code];
+        if (minutes == null) {
+          errors.push('Turno ' + code + ' no encontrado');
+        } else {
+          totalMinutes += minutes;
+        }
+      }
+
+      errorBox.classList.add('hidden');
+      if (errors.length > 0) {
+        errorBox.textContent = errors.join('\n');
+        errorBox.classList.remove('hidden');
+      }
+
+      resultCard.classList.remove('hidden');
+      resultTotal.textContent = formatMinutes(totalMinutes);
+    });
+  </script>
+</body>
+</html>
